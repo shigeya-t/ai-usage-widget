@@ -175,7 +175,8 @@ struct ClaudeProvider: UsageProvider {
         let spend = mapExtraUsageSpend(usage)
         if let spend { spends.append(spend) }
 
-        let resetAt = usage.fiveHour?.resetsAt?.date ?? usage.sevenDay?.resetsAt?.date
+        // 見出しの「リセット日・残り日数」は日単位なので、週次枠のリセットを優先する。
+        let resetAt = usage.sevenDay?.resetsAt?.date ?? usage.fiveHour?.resetsAt?.date
         return UsageSnapshot(
             providerID: Self.id,
             accountLabel: accountLabel,

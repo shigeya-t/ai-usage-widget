@@ -381,7 +381,8 @@ final class ClaudeProviderMappingTests: XCTestCase {
         XCTAssertEqual(snap.plan.name, "Pro")
         XCTAssertEqual(snap.plan.priceText, "$20/mo")
         XCTAssertEqual(snap.accountLabel, "user@example.com")
-        XCTAssertNotNil(snap.plan.resetAt)
+        // 5時間枠ではなく週次枠のリセット
+        XCTAssertEqual(snap.plan.resetAt, DateParsing.iso8601("2026-09-25T00:00:00.000Z"))
 
         XCTAssertEqual(snap.meters.count, 4)
         XCTAssertEqual(snap.meters[0].id, "five-hour")
@@ -885,6 +886,7 @@ final class ChatGPTProviderMappingTests: XCTestCase {
         XCTAssertEqual(snap.plan.name, "Plus")
         XCTAssertEqual(snap.plan.priceText, "$20/mo")
         XCTAssertEqual(snap.accountLabel, "user@example.com")
+        // Codex 別枠の週次（secondary）には reset_at が無いので、5時間枠のリセットに戻る
         XCTAssertEqual(snap.plan.resetAt, Date(timeIntervalSince1970: 1_770_000_000))
 
         XCTAssertEqual(snap.meters.count, 3)
@@ -943,6 +945,22 @@ final class ChatGPTProviderMappingTests: XCTestCase {
         XCTAssertEqual(snap.meters[0].percentUsed, 41, accuracy: 0.001)
         XCTAssertNotNil(snap.plan.resetAt)
         XCTAssertNil(snap.spend)
+    }
+
+    func testResetUsesLongestWindowEvenWhenItIsPrimary() {
+        let weekly = ChatGPTRateLimitWindow(
+            usedPercent: JSONNumber(10),
+            limitWindowSeconds: JSONNumber(604_800),
+            resetAt: JSONTimestamp(Date(timeIntervalSince1970: 2_000))
+        )
+        let fiveHour = ChatGPTRateLimitWindow(
+            usedPercent: JSONNumber(10),
+            limitWindowSeconds: JSONNumber(18_000),
+            resetAt: JSONTimestamp(Date(timeIntervalSince1970: 1_000))
+        )
+        XCTAssertEqual(ChatGPTProvider.longestWindowResetAt([weekly, fiveHour]), Date(timeIntervalSince1970: 2_000))
+        XCTAssertEqual(ChatGPTProvider.longestWindowResetAt([fiveHour, nil]), Date(timeIntervalSince1970: 1_000))
+        XCTAssertNil(ChatGPTProvider.longestWindowResetAt([nil, nil]))
     }
 
     func testWindowTitleKeys() {
@@ -1538,7 +1556,8 @@ final class GeminiProviderMappingTests: XCTestCase {
         XCTAssertNil(snap.plan.priceText)
         XCTAssertNil(snap.accountLabel)
         XCTAssertNil(snap.spend)
-        XCTAssertEqual(snap.plan.resetAt, DateParsing.iso8601("2026-11-21T16:42:37Z"))
+        // 週次枠のリセットを見出しに使う（5時間枠の 2026-11-21T16:42:37Z ではない）
+        XCTAssertEqual(snap.plan.resetAt, DateParsing.iso8601("2026-11-28T11:42:37Z"))
 
         XCTAssertEqual(snap.meters.map(\.id), ["gemini-5h", "gemini-weekly", "gemini-argon-weekly"])
         XCTAssertEqual(snap.meters[0].titleKey, "meter.fiveHour")
@@ -1566,7 +1585,7 @@ final class GeminiProviderMappingTests: XCTestCase {
         XCTAssertEqual(snap.meters.map(\.id), ["gemini-5h", "gemini-weekly"])
         XCTAssertEqual(snap.meters[0].percentUsed, 35.0, accuracy: 0.001)
         XCTAssertEqual(snap.meters[1].percentUsed, 0.0, accuracy: 0.001)
-        XCTAssertEqual(snap.plan.resetAt, DateParsing.iso8601("2026-11-21T17:00:00Z"))
+        XCTAssertEqual(snap.plan.resetAt, DateParsing.iso8601("2026-11-28T12:00:00Z"))
     }
 
     func testFallsBackToFirstBucketsWhenGroupNamesChange() {
