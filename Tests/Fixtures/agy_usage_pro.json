@@ -1,0 +1,63 @@
+{
+  "conversation_id": "",
+  "status": "SUCCESS",
+  "duration_seconds": 0,
+  "num_turns": 0,
+  "command": {
+    "name": "usage",
+    "data": {
+      "groups": [
+        {
+          "name": "Gemini Models",
+          "buckets": [
+            {
+              "id": "gemini-weekly",
+              "name": "Weekly Limit Remaining",
+              "window": "weekly",
+              "remaining_fraction": 0.9346720576286316,
+              "reset_time": "2026-11-28T11:42:37Z"
+            },
+            {
+              "id": "gemini-5h",
+              "name": "Five Hour Limit Remaining",
+              "window": "5h",
+              "remaining_fraction": 0.7785339951515198,
+              "reset_time": "2026-11-21T16:42:37Z"
+            }
+          ]
+        },
+        {
+          "name": "Claude and GPT models",
+          "buckets": [
+            {
+              "id": "3p-weekly",
+              "name": "Weekly Limit Remaining",
+              "window": "weekly",
+              "remaining_fraction": 0.5,
+              "reset_time": "2026-11-28T12:55:00Z"
+            },
+            {
+              "id": "3p-5h",
+              "name": "Five Hour Limit Remaining",
+              "window": "5h",
+              "remaining_fraction": 0.8,
+              "reset_time": "2026-11-21T17:55:00Z"
+            }
+          ]
+        },
+        {
+          "name": "Gemini 4 Argon",
+          "buckets": [
+            {
+              "id": "gemini-argon-wtu-weekly",
+              "name": "Gemini 4 Argon Weekly Limit",
+              "window": "weekly",
+              "remaining_fraction": 0.88,
+              "reset_time": "2026-11-28T12:55:00Z"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

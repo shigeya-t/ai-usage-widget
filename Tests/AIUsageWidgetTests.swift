@@ -227,6 +227,7 @@ final class L10nTests: XCTestCase {
             "provider.cursor",
             "provider.claude",
             "provider.chatgpt",
+            "provider.gemini",
             "menu.provider",
             "meter.cursorModels",
             "meter.otherModels",
@@ -241,6 +242,8 @@ final class L10nTests: XCTestCase {
             "spend.remaining",
             "meter.window.weekly",
             "meter.codeReview",
+            "meter.geminiWeekly.subtitle",
+            "meter.geminiArgonWeekly",
             "spend.onDemand",
             "spend.extraUsage",
             "spend.credits",
@@ -254,14 +257,17 @@ final class L10nTests: XCTestCase {
             "menu.paused",
             "menu.authNeeded.claude",
             "menu.authNeeded.chatgpt",
+            "menu.authNeeded.gemini",
             "menu.credentialSaved",
             "menu.credentialFallback",
             "error.unauthorized",
             "error.unauthorized.claude",
+            "error.unauthorized.gemini",
             "error.rateLimited",
             "error.apiKeyMode.claude",
             "error.keychainDenied.claude",
             "error.apiKeyMode.chatgpt",
+            "error.cliNotFound.gemini",
             "widget.placeholder",
             "menu.duplicateInstall"
         ]
@@ -339,16 +345,24 @@ final class L10nTests: XCTestCase {
 }
 
 final class UsageProviderRegistryTests: XCTestCase {
-    func testRegistryIncludesCursorClaudeAndChatGPT() {
-        XCTAssertEqual(UsageProviderRegistry.all.map(\.id), ["cursor", "claude", "chatgpt"])
+    func testRegistryIncludesCursorClaudeChatGPTAndGemini() {
+        XCTAssertEqual(UsageProviderRegistry.all.map(\.id), ["cursor", "claude", "chatgpt", "gemini"])
         XCTAssertEqual(UsageProviderRegistry.defaultProviderID, "cursor")
         XCTAssertEqual(UsageProviderRegistry.provider(id: "claude")?.displayNameKey, "provider.claude")
         XCTAssertEqual(L10n.string("provider.chatgpt", language: .ja), "Codex")
         XCTAssertEqual(L10n.string("provider.chatgpt", language: .en), "Codex")
+        XCTAssertEqual(L10n.string("provider.gemini", language: .ja), "Gemini")
+        XCTAssertEqual(L10n.string("provider.gemini", language: .en), "Gemini")
         XCTAssertEqual(
             UsageProviderRegistry.provider(id: "chatgpt")?.dashboardURL.absoluteString,
             "https://chatgpt.com/codex/settings/usage"
         )
+        XCTAssertEqual(
+            UsageProviderRegistry.provider(id: "gemini")?.dashboardURL.absoluteString,
+            "https://antigravity.google/"
+        )
+        XCTAssertEqual(UsageProviderRegistry.provider(id: "gemini")?.usesManualCredential, false)
+        XCTAssertEqual(UsageProviderRegistry.provider(id: "cursor")?.usesManualCredential, true)
     }
 }
 
@@ -1511,5 +1525,158 @@ final class WidgetRefreshThrottleTests: XCTestCase {
     func testRefreshButtonIsNotThrottled() {
         let start = Date(timeIntervalSince1970: 0)
         XCTAssertTrue(WidgetRefreshThrottle.shouldRefresh(lastStartedAt: start, now: start.addingTimeInterval(1), userRequested: true))
+    }
+}
+
+final class GeminiProviderMappingTests: XCTestCase {
+    func testMapsAgyProUsageIgnoringThirdPartyGroup() throws {
+        let usage: AgyUsagePrintResponse = try decodeFixture("agy_usage_pro")
+        let snap = GeminiProvider.mapUsage(usage, fetchedAt: Date(timeIntervalSince1970: 0))
+
+        XCTAssertEqual(snap.providerID, "gemini")
+        XCTAssertEqual(snap.plan.name, "Antigravity")
+        XCTAssertNil(snap.plan.priceText)
+        XCTAssertNil(snap.accountLabel)
+        XCTAssertNil(snap.spend)
+        XCTAssertEqual(snap.plan.resetAt, DateParsing.iso8601("2026-11-21T16:42:37Z"))
+
+        XCTAssertEqual(snap.meters.map(\.id), ["gemini-5h", "gemini-weekly", "gemini-argon-weekly"])
+        XCTAssertEqual(snap.meters[0].titleKey, "meter.fiveHour")
+        XCTAssertEqual(snap.meters[0].subtitleKey, "meter.fiveHour.subtitle")
+        XCTAssertEqual(snap.meters[0].percentUsed, 22.1466, accuracy: 0.001)
+        XCTAssertEqual(snap.meters[0].displayPercent, 22)
+        XCTAssertEqual(snap.meters[0].accent, .primary)
+
+        XCTAssertEqual(snap.meters[1].titleKey, "meter.sevenDay")
+        XCTAssertEqual(snap.meters[1].subtitleKey, "meter.geminiWeekly.subtitle")
+        XCTAssertEqual(snap.meters[1].percentUsed, 6.5328, accuracy: 0.001)
+        XCTAssertEqual(snap.meters[1].displayPercent, 7)
+        XCTAssertEqual(snap.meters[1].accent, .secondary)
+
+        XCTAssertEqual(snap.meters[2].titleKey, "meter.geminiArgonWeekly")
+        XCTAssertEqual(snap.meters[2].percentUsed, 12.0, accuracy: 0.001)
+        XCTAssertEqual(snap.meters[2].displayPercent, 12)
+        XCTAssertEqual(snap.meters[2].accent, .secondary)
+    }
+
+    func testMapsAgyUltraUsageWithoutSeparateArgonBucket() throws {
+        let usage: AgyUsagePrintResponse = try decodeFixture("agy_usage_ultra")
+        let snap = GeminiProvider.mapUsage(usage, fetchedAt: Date(timeIntervalSince1970: 0))
+
+        XCTAssertEqual(snap.meters.map(\.id), ["gemini-5h", "gemini-weekly"])
+        XCTAssertEqual(snap.meters[0].percentUsed, 35.0, accuracy: 0.001)
+        XCTAssertEqual(snap.meters[1].percentUsed, 0.0, accuracy: 0.001)
+        XCTAssertEqual(snap.plan.resetAt, DateParsing.iso8601("2026-11-21T17:00:00Z"))
+    }
+
+    func testFallsBackToFirstBucketsWhenGroupNamesChange() {
+        let response = AgyUsagePrintResponse(
+            status: "SUCCESS",
+            response: nil,
+            error: nil,
+            command: AgyUsageCommand(
+                name: "usage",
+                data: AgyUsageData(
+                    description: nil,
+                    groups: [
+                        AgyUsageGroup(
+                            name: "Next Generation Pool",
+                            description: nil,
+                            buckets: [
+                                AgyUsageBucket(
+                                    id: "pool-5h",
+                                    name: nil,
+                                    description: nil,
+                                    window: "5h",
+                                    remainingFraction: JSONNumber(0.4),
+                                    resetTime: JSONTimestamp(Date(timeIntervalSince1970: 5_000))
+                                )
+                            ]
+                        )
+                    ]
+                )
+            )
+        )
+        let snap = GeminiProvider.mapUsage(response, fetchedAt: Date())
+        XCTAssertEqual(snap.meters.count, 1)
+        XCTAssertEqual(snap.meters[0].titleKey, "meter.fiveHour")
+        XCTAssertEqual(snap.meters[0].percentUsed, 60.0, accuracy: 0.001)
+        XCTAssertEqual(snap.plan.resetAt, Date(timeIntervalSince1970: 5_000))
+    }
+
+    private func decodeFixture<T: Decodable>(_ name: String) throws -> T {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: "json"))
+        let data = try Data(contentsOf: url)
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+}
+
+final class AgyCLITests: XCTestCase {
+    func testCandidatePathsPreferEnvAndStandardLocationsWithoutDuplicates() {
+        let home = URL(fileURLWithPath: "/Users/tester", isDirectory: true)
+        let paths = AgyCLI.candidatePaths(
+            environment: [
+                "AGY_CLI_PATH": "/custom/bin/agy",
+                "PATH": "/Users/tester/.local/bin:/opt/homebrew/bin:/extra/bin"
+            ],
+            home: home
+        ).map(\.path)
+
+        XCTAssertEqual(paths.first, "/custom/bin/agy")
+        XCTAssertTrue(paths.contains("/Users/tester/.local/bin/agy"))
+        XCTAssertTrue(paths.contains("/opt/homebrew/bin/agy"))
+        XCTAssertTrue(paths.contains("/extra/bin/agy"))
+        XCTAssertEqual(Set(paths).count, paths.count)
+    }
+
+    func testResolveExecutableReturnsFirstExecutableMatch() {
+        let home = URL(fileURLWithPath: "/Users/tester", isDirectory: true)
+        let found = AgyCLI.resolveExecutableURL(
+            environment: ["PATH": "/usr/bin:/bin"],
+            home: home,
+            isExecutable: { $0 == "/Users/tester/.local/bin/agy" }
+        )
+        XCTAssertEqual(found?.path, "/Users/tester/.local/bin/agy")
+
+        let missing = AgyCLI.resolveExecutableURL(
+            environment: ["PATH": "/usr/bin:/bin"],
+            home: home,
+            isExecutable: { _ in false }
+        )
+        XCTAssertNil(missing)
+    }
+
+    func testBuildEnvironmentSupplementsHomeAndPath() {
+        let home = URL(fileURLWithPath: "/Users/tester", isDirectory: true)
+        let env = AgyCLI.buildEnvironment(base: ["PATH": "/usr/bin:/bin"], home: home)
+        XCTAssertEqual(env["HOME"], "/Users/tester")
+        let entries = (env["PATH"] ?? "").split(separator: ":").map(String.init)
+        XCTAssertEqual(entries.first, "/Users/tester/.local/bin")
+        XCTAssertTrue(entries.contains("/opt/homebrew/bin"))
+        XCTAssertTrue(entries.contains("/usr/bin"))
+    }
+
+    func testExtractJSONObjectStripsLeadingAndTrailingNoise() {
+        let raw = Data("⠋ Fetching...\n{\"status\":\"SUCCESS\"}\n".utf8)
+        let extracted = AgyCLI.extractJSONObject(from: raw)
+        XCTAssertEqual(String(data: extracted, encoding: .utf8), "{\"status\":\"SUCCESS\"}")
+    }
+
+    func testClassifyFailureMapsAuthRateLimitTimeoutAndGenericErrors() {
+        let authErr = AgyCLI.classifyFailure(exitCode: 1, stdout: "", stderr: "Error: not signed in. Please run /login")
+        XCTAssertEqual(authErr as? GeminiCLIError, .authRequired)
+
+        let rateErr = AgyCLI.classifyFailure(exitCode: 1, stdout: "", stderr: "HTTP 429 RESOURCE_EXHAUSTED")
+        if case UsageAPIError.rateLimited = rateErr {
+            // ok
+        } else {
+            XCTFail("expected rateLimited, got \(rateErr)")
+        }
+
+        let timeoutErr = AgyCLI.classifyFailure(exitCode: 1, stdout: "", stderr: "context deadline exceeded")
+        XCTAssertEqual(timeoutErr as? GeminiCLIError, .timedOut)
+
+        let otherErr = AgyCLI.classifyFailure(exitCode: 2, stdout: "", stderr: "unexpected backend failure")
+        XCTAssertEqual(otherErr as? GeminiCLIError, .executionFailed("agy: unexpected backend failure"))
     }
 }
