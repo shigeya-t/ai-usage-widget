@@ -2,7 +2,7 @@
 
 [日本語](README.md)
 
-**A macOS menu bar app and WidgetKit widget that keeps "how much is left" for Cursor, Claude, and Codex in front of you.**
+**A macOS menu bar app and WidgetKit widget that keeps "how much is left" for Cursor, Claude, Codex, and Gemini in front of you.**
 
 The menu bar always shows the percentage of whichever quota is closest to running out. Click it and you get
 the plan name, reset date, per-window meters, and pay-as-you-go spend on one panel — no dashboard needed.
@@ -45,11 +45,11 @@ remaining credits run low. It was easy to burn through the included pool and dri
 spend before noticing.
 
 This app keeps plan quotas visible in the menu bar and on the desktop, without opening settings every
-time. Claude and Codex use the same surface.
+time. Claude, Codex, and Gemini use the same surface.
 
 ## Features
 
-- **Switch services** — Cursor / Claude / Codex from a segmented control in the menu. Each placed widget can show a different service.
+- **Switch services** — Cursor / Claude / Codex / Gemini from a segmented control in the menu. Each placed widget can show a different service.
 - **A Plan & Usage–style view** — plan name and price, reset date and days left, per-window percent meters, and spend.
 - **Menu bar resident** — no Dock icon. The menu bar title alone tells you which quota is closest to its limit.
 - **Widgets in three sizes** — small, medium, large, on the desktop or in Notification Center. Buttons in the top-right corner pause/resume and refresh.
@@ -66,6 +66,7 @@ time. Claude and Codex use the same surface.
 | **Claude (API key only)** | Official Cost API | This month's API spend | An Admin key such as `sk-ant-admin01-` |
 | **Codex** | `chatgpt.com` (unofficial API) | Primary / secondary / code review windows, extra credit balance | A Codex CLI login (ChatGPT account) |
 | **Codex (API key only)** | Official Cost API | This month's API spend | An OpenAI Admin key |
+| **Gemini** | Antigravity CLI (`agy --print /usage`) | 5-hour and weekly Gemini windows, plus weekly Argon quota | An Antigravity CLI (`agy`) login |
 
 Subscription windows and API spend are different things. Plan-window percentages are only available through
 each service's own login (OAuth); with just an API key you get a "how much did I spend this month" amount instead.
@@ -78,7 +79,7 @@ each service's own login (OAuth); with just an API key you get a "how much did I
 | Build | Xcode 15 or later | Only if you build it yourself. Not needed if you use the notarized DMG from [Releases](https://github.com/shigeya-t/ai-usage-widget/releases) |
 | Project generation | [XcodeGen](https://github.com/yonaskolb/XcodeGen) | `brew install xcodegen`. The `.xcodeproj` is not committed |
 | Signing | An Apple Development certificate | Created once you sign in to Xcode with an Apple ID. Team-signed builds are mandatory |
-| A login for the service you want to watch | Cursor.app / Claude Code / Codex CLI | Only for the services you actually use |
+| A login for the service you want to watch | Cursor.app / Claude Code / Codex CLI / Antigravity CLI (`agy`) | Only for the services you actually use |
 
 > **Why signing is mandatory**
 > The widget's configuration (which service it shows) is implemented with AppIntents. With ad-hoc or unsigned
@@ -116,7 +117,7 @@ DEVELOPMENT_TEAM=XXXXXXXXXX ./scripts/deploy-local.sh
 ### After installing
 
 1. Right-click the desktop → **Edit Widgets** → pick **AI Usage** (**AI使用量** on a Japanese system).
-2. Right-click the placed widget → **Edit Widget** to choose which service it shows (Cursor / Claude / Codex).
+2. Right-click the placed widget → **Edit Widget** to choose which service it shows (Cursor / Claude / Codex / Gemini).
 3. For everyday use, add the app under System Settings → General → Login Items so it starts at login.
 
 > If an older **Cursor使用量.app** is still in the install directory, `deploy-local.sh` removes it.
@@ -149,6 +150,7 @@ renewal (the day you are charged).
 | Cursor | `https://cursor.com/dashboard?tab=usage` |
 | Claude | `https://claude.ai/settings/usage` |
 | Codex | `https://chatgpt.com/codex/settings/usage` |
+| Gemini | `https://antigravity.google/` |
 
 ### The widget
 
@@ -178,6 +180,7 @@ Every size has two buttons in the top-right corner:
 | Primary / Secondary | Codex | Named from the reset period the API reports: 5-hour, Daily, Weekly, or Monthly |
 | Code Review | Codex | The code review allowance |
 | Credits | Codex | The extra usage-credit balance — not a plan window |
+| 5-hour / Weekly / Weekly Argon | Gemini | 5-hour and weekly Gemini windows from Antigravity (`agy`), plus the separate Argon window on Pro plans |
 | API usage | Claude / Codex | This month's API spend from the official Cost API. An amount, not a percentage |
 
 Rounding follows what the dashboards show: any usage above 0% but below 1% displays as **1%**, and usage
@@ -188,7 +191,7 @@ past 100% is reported as-is (the bar itself stops at 100%).
 Personal plan usage is not available through the official Admin APIs. This app calls unofficial endpoints
 using **credentials the local apps have already stored**.
 
-Rules that apply to all three services:
+Rules that apply to all four services:
 
 - **OAuth tokens are never refreshed.** A refresh token can be single-use, and spending it here could break the original app's login. If a token expired, open the original app once.
 - **Cookies, JWTs, and access tokens are never logged.**
@@ -241,6 +244,14 @@ Credentials are resolved in this order:
 - If one file holds both a ChatGPT login and an API key, plan windows win.
 - If the token expired, open Codex once, then press **Refresh Now**.
 
+### Gemini
+
+Source: `agy --print /usage --output-format json` (`num_turns: 0`, so it consumes no tokens)
+
+- Locates the Antigravity CLI (`agy`) via `~/.local/bin/agy`, `/opt/homebrew/bin/agy`, `/usr/local/bin/agy`, `PATH`, or `AGY_CLI_PATH`.
+- `agy` manages its own authentication, so this app does not read Google OAuth tokens or Keychain items, and no manual token field is needed.
+- If you are signed out or the session expired, run `agy` in the terminal to sign in, then press **Refresh Now**.
+
 ### About the manual field
 
 - The field is a `SecureField`; what you paste is never shown in plain text.
@@ -269,7 +280,7 @@ Quit the host and refreshing stops; widgets keep showing the last snapshot.
 | Menu says "Team ID is empty" | `Config/Team.xcconfig` is missing or empty | Run `./scripts/sync-team.sh`, then `xcodegen generate` and rebuild |
 | Widget says "Open the menu bar app to fetch usage" | The host is not running, or no snapshot exists for that service yet | Launch the app and press the widget's refresh button |
 | "Could not read a … session" | You are not signed in to the original app, or it could not be read | Sign in to the original app, or paste a value into the authentication field |
-| "The … token expired" | The local access token expired | Open the original app (Cursor.app / `claude` / Codex) once, then press **Refresh Now** |
+| "The … token expired" | The local access token expired | Open the original app (Cursor.app / `claude` / Codex / `agy`) once, then press **Refresh Now** |
 | A keychain dialog appears, or you denied it | Reading the Claude Code keychain item needs your approval | Choose **Always Allow**. If you denied it, **Refresh Now** asks again |
 | "The usage API is rate-limited" | Rate limiting | Automatic refresh waits for `Retry-After` (or 10 min, doubling up to 60 min). The menu's refresh button retries immediately |
 | Values are frozen | Paused, or the host quit | If the menu bar reads "Paused", resume. Otherwise launch the app |
@@ -308,6 +319,7 @@ process:
 
 - reads Cursor's `state.vscdb`, Claude Code's credential files, and Codex's `auth.json`
 - reads the Claude Code keychain item via `/usr/bin/security` (a prompt may appear)
+- runs Antigravity CLI (`agy --print /usage --output-format json`) to fetch Gemini usage
 - sends those tokens to `cursor.com` / `api.anthropic.com` / `chatgpt.com` / `api.openai.com` to fetch usage
 
 ### Widget extension
@@ -362,6 +374,7 @@ Shared/
   CursorProvider.swift       Cursor fetch and mapping
   ClaudeProvider.swift       Claude fetch and mapping
   ChatGPTProvider.swift      Codex fetch and mapping
+  GeminiProvider.swift       Gemini fetch and mapping
   *Session.swift             Credential resolution per service (files / Keychain / environment)
   AppSettings.swift          App Group settings and snapshot storage
   L10n.swift                 Japanese / English strings
@@ -400,7 +413,8 @@ functions.
 | `CursorProviderMappingTests` | usage-summary JSON from `Tests/Fixtures/` → snapshot |
 | `ClaudeProviderMappingTests` | OAuth usage JSON and the official Cost API mapping |
 | `ChatGPTProviderMappingTests` | wham usage JSON and the official organization-costs mapping |
-| `CursorSessionTests` / `ClaudeSessionTests` / `ChatGPTSessionTests` | Cookie / token normalization and credential resolution order |
+| `GeminiProviderMappingTests` | Antigravity CLI (`agy --print /usage`) JSON mapping |
+| `CursorSessionTests` / `ClaudeSessionTests` / `ChatGPTSessionTests` / `AgyCLITests` | Cookie / token normalization, credential resolution, and CLI discovery / error classification |
 | `L10nTests` | Every key exists in both languages with intact format specifiers |
 | `UsageProviderRegistryTests` | Registry contents |
 
@@ -441,8 +455,9 @@ the widget extension from launching. English display names live in `en.lproj`, s
 ## Notes
 
 - The usage endpoints are unofficial and may change without notice.
+- Gemini usage relies on invoking the Antigravity CLI (`agy --print /usage`; it consumes no tokens). Under the Google Antigravity Terms of Service, third-party integrations or background periodic execution may be restricted or flagged, so use it at your own risk for personal, private use (when Gemini is neither selected in the menu nor assigned to a widget, `agy` is not invoked).
 - Intended for personal, private use.
-- Do not contact Cursor, Anthropic, or OpenAI support about issues with this app.
+- Do not contact Cursor, Anthropic, OpenAI, or Google support about issues with this app.
 
 ## License
 

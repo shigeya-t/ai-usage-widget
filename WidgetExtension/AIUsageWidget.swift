@@ -87,7 +87,7 @@ struct AIUsageWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("AI使用量")
-        .description("Cursor / Claude / Codex のプランと使用量を表示します")
+        .description("Cursor / Claude / Codex / Gemini のプランと使用量を表示します")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

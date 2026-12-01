@@ -59,8 +59,8 @@ NOTARY_PROFILE=notary DEVELOPMENT_TEAM=<Developer ID を使える Team ID> ./scr
 Keychain も本番経路では触らない（Cookie 正規化と JSON マッピングの純関数を検証する）。
 
 - `CursorProviderMappingTests` — `Tests/Fixtures/` の usage-summary JSON
-- `ClaudeProviderMappingTests` / `ChatGPTProviderMappingTests` — OAuth usage JSON
-- `CursorSessionTests` / `ClaudeSessionTests` / `ChatGPTSessionTests` — Cookie / token の正規化
+- `ClaudeProviderMappingTests` / `ChatGPTProviderMappingTests` / `GeminiProviderMappingTests` — OAuth usage / `agy --print /usage` JSON
+- `CursorSessionTests` / `ClaudeSessionTests` / `ChatGPTSessionTests` / `AgyCLITests` — Cookie / token の正規化、CLI 探索とエラー分類
 - `L10nTests` — 日本語 / English キー
 
 ## データソース
@@ -73,9 +73,10 @@ Keychain も本番経路では触らない（Cookie 正規化と JSON マッピ�
 - Claude API: 公式 `GET https://api.anthropic.com/v1/organizations/cost_report`（Admin / API キー）。
 - Codex サブスク: `GET https://chatgpt.com/backend-api/wham/usage`（404 時は `.../codex/usage`）。Codex の access token（refresh しない）。
 - OpenAI API: 公式 `GET https://api.openai.com/v1/organization/costs`（Admin / API キー）。
+- Gemini (Antigravity): 公式 CLI `agy --print /usage --output-format json` を実行してクォータ JSON を取得する（`num_turns: 0` でトークン消費なし。アプリ側から OAuth トークンや Keychain は読まない）。
 
-ホストはメニューバー常駐（サンドボックスなし。Cursor の `state.vscdb` や Claude / Codex のローカル資格情報を読むため）。
-サンドボックスを外した結果、このプロセスは3社のローカル資格情報を読み、Claude Code では `/usr/bin/security` を起動し、読んだトークンを各使用量エンドポイントへ送る。
+ホストはメニューバー常駐（サンドボックスなし。Cursor の `state.vscdb` や Claude / Codex のローカル資格情報を読み、Gemini では `agy` CLI を起動するため）。
+サンドボックスを外した結果、このプロセスは3社のローカル資格情報を読み、Claude Code では `/usr/bin/security` を、Gemini では `agy` を起動し、使用量を取得する。
 ウィジェット拡張はサンドボックスありで、`network.client` は付けない。App Group は Team ID 付き。
 
 ウィジェット拡張の `Provider.buildEntry()` から通信してはいけない。スナップショットは

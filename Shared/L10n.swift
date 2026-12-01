@@ -61,6 +61,7 @@ enum L10n {
         "provider.cursor": [.ja: "Cursor", .en: "Cursor"],
         "provider.claude": [.ja: "Claude", .en: "Claude"],
         "provider.chatgpt": [.ja: "Codex", .en: "Codex"],
+        "provider.gemini": [.ja: "Gemini", .en: "Gemini"],
         "menu.provider": [.ja: "サービス", .en: "Service"],
         "plan.current": [.ja: "現在のプラン", .en: "CURRENT PLAN"],
         "plan.reset": [.ja: "使用量のリセット: %@", .en: "Usage limits reset on %@"],
@@ -116,6 +117,8 @@ enum L10n {
         "meter.window.weekly.subtitle": [.ja: "長いリセット周期", .en: "Longer reset window"],
         "meter.window.monthly": [.ja: "月次枠", .en: "Monthly"],
         "meter.codeReview": [.ja: "コードレビュー", .en: "Code Review"],
+        "meter.geminiWeekly.subtitle": [.ja: "Gemini モデル", .en: "Gemini models"],
+        "meter.geminiArgonWeekly": [.ja: "週次 Argon", .en: "Weekly Argon"],
         "spend.extraUsage": [.ja: "追加クレジット", .en: "Extra usage"],
         "spend.extraUsage.note": [
             .ja: "プラン枠を超えた追加使用です。",
@@ -181,6 +184,10 @@ enum L10n {
             .ja: "Codex のセッションを取得できません。Codex CLI にログインするか、access token を貼り付けてください。期限切れのときは Codex を一度起動してください（こちらからトークンは更新しません）。",
             .en: "Could not read a Codex session. Sign in to the Codex CLI, or paste an access token. If it expired, open Codex once (this app does not refresh tokens)."
         ],
+        "menu.authNeeded.gemini": [
+            .ja: "Antigravity CLI (agy) のセッションを取得できません。ターミナルで agy を起動してログインしてから「今すぐ更新」を押してください。",
+            .en: "Could not read an Antigravity CLI (agy) session. Run agy in the terminal to sign in, then press Refresh Now."
+        ],
         "menu.cookieSection": [.ja: "認証", .en: "Authentication"],
         /// エラーは上に赤字で出ている。ここで別の診断を繰り返さない。
         "menu.credentialFallback": [
@@ -215,6 +222,10 @@ enum L10n {
             .ja: "Bearer ",
             .en: "Bearer "
         ],
+        "menu.credentialName.gemini": [
+            .ja: "agy ",
+            .en: "agy "
+        ],
         "menu.credentialUsingApp.cursor": [
             .ja: "Cursor.app のセッションを利用中。必要なら Cookie の値を貼って上書きできます。",
             .en: "Using Cursor.app session. Paste a cookie value below to override."
@@ -226,6 +237,10 @@ enum L10n {
         "menu.credentialUsingApp.chatgpt": [
             .ja: "Codex CLI のセッションを利用中。必要なら access token を貼って上書きできます。",
             .en: "Using the Codex CLI session. Paste an access token below to override."
+        ],
+        "menu.credentialUsingApp.gemini": [
+            .ja: "Antigravity CLI (agy) を利用中。トークンの手動入力は不要です。",
+            .en: "Using Antigravity CLI (agy). No manual token is needed."
         ],
         "menu.cookiePlaceholder": [
             .ja: "値を貼り付け",
@@ -266,6 +281,10 @@ enum L10n {
             .ja: "認証に失敗しました。Codex に再ログインするか、Admin API キーを更新してください。",
             .en: "Authentication failed. Re-sign in to Codex or update the Admin API key."
         ],
+        "error.unauthorized.gemini": [
+            .ja: "認証に失敗しました。ターミナルで agy を起動して再ログインしてください。",
+            .en: "Authentication failed. Run agy in the terminal to sign in again."
+        ],
         "error.tokenExpired.cursor": [
             .ja: "Cursor のセッションが期限切れです。Cursor.app を一度起動してから「更新」を押してください。",
             .en: "The Cursor session expired. Open Cursor.app once, then press Refresh."
@@ -277,6 +296,10 @@ enum L10n {
         "error.tokenExpired.chatgpt": [
             .ja: "Codex のトークンが期限切れです。Codex を一度起動してから「更新」を押してください（このアプリはトークンを更新しません）。",
             .en: "The Codex token expired. Open Codex once, then press Refresh (this app does not refresh tokens)."
+        ],
+        "error.tokenExpired.gemini": [
+            .ja: "Antigravity CLI (agy) のセッションが期限切れです。ターミナルで agy を起動して再ログインしてから「更新」を押してください。",
+            .en: "The Antigravity CLI (agy) session expired. Run agy in the terminal to sign in again, then press Refresh."
         ],
         "error.rateLimited": [
             .ja: "使用量 API が混雑しています。しばらく待ってから更新してください。",
@@ -293,6 +316,10 @@ enum L10n {
         "error.apiKeyMode.chatgpt": [
             .ja: "Codex の利用枠は ChatGPT アカウントでログインした Codex CLI から取れます。API 消費は公式 Cost API 用の Admin キーが必要です。",
             .en: "Codex plan windows need a Codex CLI login with a ChatGPT account. API spend needs an Admin key for the official Cost API."
+        ],
+        "error.cliNotFound.gemini": [
+            .ja: "Antigravity CLI (agy) が見つかりません。agy をインストールし、ターミナルで agy を起動してログインしてください。",
+            .en: "Antigravity CLI (agy) was not found. Install agy and run it in the terminal to sign in."
         ],
         "error.network": [
             .ja: "使用量の取得に失敗しました: %@",

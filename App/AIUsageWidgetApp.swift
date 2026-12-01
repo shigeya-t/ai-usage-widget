@@ -391,8 +391,19 @@ final class UsageModel: ObservableObject {
 
     /// 資格情報を入れ直せば解決するエラーか。rate limit や通信エラーは含めない。
     private static func needsCredential(_ error: Error) -> Bool {
-        if error is CursorSessionError || error is ClaudeSessionError || error is ChatGPTSessionError {
+        if error is CursorSessionError
+            || error is ClaudeSessionError
+            || error is ChatGPTSessionError
+        {
             return true
+        }
+        if let cli = error as? GeminiCLIError {
+            switch cli {
+            case .cliNotFound, .authRequired:
+                return true
+            case .timedOut, .executionFailed:
+                return false
+            }
         }
         if let api = error as? UsageAPIError {
             switch api {
@@ -448,6 +459,16 @@ final class UsageModel: ObservableObject {
                 return expiredMessage(provider: provider, language: language)
             case .tokenMissing, .invalidToken:
                 return L10n.string(provider.authNeededKey, language: language)
+            }
+        }
+        if let gemini = error as? GeminiCLIError {
+            switch gemini {
+            case .cliNotFound:
+                return L10n.string("error.cliNotFound.gemini", language: language)
+            case .authRequired:
+                return L10n.string(provider.authNeededKey, language: language)
+            case .timedOut, .executionFailed:
+                return L10n.format("error.network", gemini.localizedDescription, language: language)
             }
         }
         if let cursor = error as? CursorSessionError, cursor == .tokenExpired {
@@ -613,46 +634,51 @@ struct MenuContent: View {
                 }
             }
             .pickerStyle(.segmented)
-            .frame(maxWidth: 240)
+            .frame(maxWidth: 264)
         }
     }
 
     @ViewBuilder
     private var authSection: some View {
         let provider = model.selectedProvider
+        let allowsManual = provider?.usesManualCredential ?? true
         // 通信エラーで一時的に取れないだけのときは警告色にしない
         let needsAuth = model.errorNeedsCredential || model.snapshot == nil
         VStack(alignment: .leading, spacing: 6) {
             Text(L10n.string("menu.cookieSection", language: lang))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text(cookieHint)
-                .font(.caption2)
-                .foregroundStyle(needsAuth ? .orange : .secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 4) {
-                Text(L10n.string(provider?.credentialNameKey ?? "menu.credentialName.cursor", language: lang))
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                // 資格情報を平文表示しない（画面共有・スクショ・肩越しの露出を避ける）
-                SecureField(L10n.string("menu.cookiePlaceholder", language: lang), text: $model.cookieDraft)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(.caption, design: .monospaced))
+            if allowsManual || !model.errorNeedsCredential {
+                Text(cookieHint)
+                    .font(.caption2)
+                    .foregroundStyle(needsAuth ? .orange : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            HStack {
-                Button(L10n.string("menu.saveCookie", language: lang)) {
-                    model.saveCookieDraft()
+            if allowsManual {
+                HStack(spacing: 4) {
+                    Text(L10n.string(provider?.credentialNameKey ?? "menu.credentialName.cursor", language: lang))
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                    // 資格情報を平文表示しない（画面共有・スクショ・肩越しの露出を避ける）
+                    SecureField(L10n.string("menu.cookiePlaceholder", language: lang), text: $model.cookieDraft)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(.caption, design: .monospaced))
                 }
-                .disabled(model.cookieDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                if model.hasManualCookie {
-                    Button(L10n.string("menu.clearCookie", language: lang), role: .destructive) {
-                        model.clearCookie()
+                HStack {
+                    Button(L10n.string("menu.saveCookie", language: lang)) {
+                        model.saveCookieDraft()
+                    }
+                    .disabled(model.cookieDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if model.hasManualCookie {
+                        Button(L10n.string("menu.clearCookie", language: lang), role: .destructive) {
+                            model.clearCookie()
+                        }
                     }
                 }
+                .font(.caption)
             }
-            .font(.caption)
         }
     }
 

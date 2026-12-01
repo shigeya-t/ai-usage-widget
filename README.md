@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-**Cursor / Claude / Codex の「あとどれだけ使えるか」を、macOS のメニューバーとデスクトップに常に出しておくアプリです。**
+**Cursor / Claude / Codex / Gemini の「あとどれだけ使えるか」を、macOS のメニューバーとデスクトップに常に出しておくアプリです。**
 
 ブラウザでダッシュボードを開かなくても、メニューバーには一番減っている枠のパーセントが出ています。
 クリックすれば、プラン名・リセット日・枠ごとの使用率・従量課金の金額まで 1 画面で読めます。
@@ -45,12 +45,12 @@ Cursor のダッシュボードには Plan & Usage のページがあります�
 かなりはみ出していた、ということがありました。
 
 設定ページを毎回開かなくても、メニューバーやデスクトップのウィジェットを一目見れば
-プラン枠と従量が分かるようにしたくて作りました。Claude と Codex も同じ置き場所から
+プラン枠と従量が分かるようにしたくて作りました。Claude・Codex・Gemini も同じ置き場所から
 見られるようにしています。
 
 ## できること
 
-- **サービスの切り替え** — Cursor / Claude / Codex をメニューのセグメントで切り替えます。ウィジェットは配置ごとに別のサービスを指定できます。
+- **サービスの切り替え** — Cursor / Claude / Codex / Gemini をメニューのセグメントで切り替えます。ウィジェットは配置ごとに別のサービスを指定できます。
 - **Plan & Usage 相当の表示** — プラン名・価格・リセット日・残り日数・枠ごとのパーセント棒・従量課金の金額。
 - **メニューバー常駐** — Dock にはアイコンを出しません。メニューバーの文字だけで一番減っている枠が分かります。
 - **ウィジェット（小・中・大）** — 通知センターにもデスクトップにも置けます。右上のボタンから「一時停止 / 再開」と「更新」ができます。
@@ -67,6 +67,7 @@ Cursor のダッシュボードには Plan & Usage のページがあります�
 | **Claude（API キーのみ）** | 公式 Cost API | 今月の API 費用 | `sk-ant-admin01-` などの Admin キー |
 | **Codex** | `chatgpt.com`（非公式 API） | メイン枠・サブ枠・コードレビュー枠の使用率、追加クレジットの残高 | Codex CLI へのログイン（ChatGPT アカウント） |
 | **Codex（API キーのみ）** | 公式 Cost API | 今月の API 費用 | OpenAI の Admin キー |
+| **Gemini** | Antigravity CLI (`agy --print /usage`) | Gemini モデルの 5時間枠・週次枠、週次 Argon 枠の使用率 | Antigravity CLI (`agy`) へのログイン |
 
 サブスクのプラン枠と API 費用は別物です。プラン枠のパーセントは各サービスのログイン（OAuth）でしか取れず、
 API キーだけを持っている場合は「今月いくら使ったか」の金額表示になります。
@@ -79,7 +80,7 @@ API キーだけを持っている場合は「今月いくら使ったか」の�
 | ビルド | Xcode 15 以降 | 自分でビルドする場合のみ。[Releases](https://github.com/shigeya-t/ai-usage-widget/releases) の DMG（公証済み）を使うなら不要です |
 | プロジェクト生成 | [XcodeGen](https://github.com/yonaskolb/XcodeGen) | `brew install xcodegen`。`.xcodeproj` はリポジトリに含めていません |
 | 署名 | Apple Development 証明書 | Xcode に Apple ID でサインインすれば作られます。Team ID 付きの署名が必須です |
-| 見たいサービスのログイン | Cursor.app / Claude Code / Codex CLI | 使いたいサービスの分だけで構いません |
+| 見たいサービスのログイン | Cursor.app / Claude Code / Codex CLI / Antigravity CLI (`agy`) | 使いたいサービスの分だけで構いません |
 
 > **なぜ署名が必須なのか**
 > ウィジェットの設定（どのサービスを表示するか）は AppIntents で実装しています。アドホック署名や無署名だと
@@ -117,7 +118,7 @@ DEVELOPMENT_TEAM=XXXXXXXXXX ./scripts/deploy-local.sh
 ### 配置したあとの仕上げ
 
 1. デスクトップを右クリック →「ウィジェットを編集」→ **AI使用量**（英語環境では **AI Usage**）を選んで配置します。
-2. 置いたウィジェットを右クリック →「ウィジェットを編集」で、表示するサービス（Cursor / Claude / Codex）を選びます。
+2. 置いたウィジェットを右クリック →「ウィジェットを編集」で、表示するサービス（Cursor / Claude / Codex / Gemini）を選びます。
 3. 常用するなら、システム設定 →「一般」→「ログイン項目」にアプリを登録しておくと、ログインのたびに起動します。
 
 > 以前のバージョンの **Cursor使用量.app** が配置先に残っている場合は、`deploy-local.sh` が削除します。
@@ -149,6 +150,7 @@ DEVELOPMENT_TEAM=XXXXXXXXXX ./scripts/deploy-local.sh
 | Cursor | `https://cursor.com/dashboard?tab=usage` |
 | Claude | `https://claude.ai/settings/usage` |
 | Codex | `https://chatgpt.com/codex/settings/usage` |
+| Gemini | `https://antigravity.google/` |
 
 ### ウィジェット
 
@@ -178,6 +180,7 @@ DEVELOPMENT_TEAM=XXXXXXXXXX ./scripts/deploy-local.sh
 | メイン枠 / サブ枠 | Codex | API が返すリセット周期から、5時間枠・日次枠・週次枠・月次枠として名前を付けます |
 | コードレビュー | Codex | コードレビュー用の枠 |
 | クレジット | Codex | 追加クレジットの残高。プラン枠ではありません |
+| 5時間枠 / 週次枠 / 週次 Argon | Gemini | Antigravity (`agy`) が返す Gemini モデルの 5時間枠・週次枠、および Pro プランの Argon 別枠 |
 | API 使用量 | Claude / Codex | 公式 Cost API で取った今月の API 費用。パーセントではなく金額です |
 
 パーセントの丸め方はダッシュボードの見え方に合わせています。0% より大きく 1% 未満の使用は **1%** と表示し、
@@ -188,7 +191,7 @@ DEVELOPMENT_TEAM=XXXXXXXXXX ./scripts/deploy-local.sh
 個人のプラン使用量は公式の Admin API では取れません。このアプリは各サービスの非公式エンドポイントを、
 **ローカルアプリがすでに保存しているセッションを読んで** 呼び出します。
 
-3 サービスに共通するルールは次のとおりです。
+4 サービスに共通するルールは次のとおりです。
 
 - **OAuth の refresh はしません。** refresh token は単回利用のことがあり、こちらで使うと元アプリのログインを壊す恐れがあるためです。期限切れのときは元アプリを一度起動してください。
 - **Cookie / JWT / access token はログに出しません。**
@@ -241,6 +244,14 @@ DEVELOPMENT_TEAM=XXXXXXXXXX ./scripts/deploy-local.sh
 - 1 つのファイルにログインと API キーの両方があるときは、プラン枠を優先します。
 - 期限切れのときは Codex を一度起動してから「今すぐ更新」を押してください。
 
+### Gemini
+
+取得方法: `agy --print /usage --output-format json`（`num_turns: 0` のためトークン消費はありません）
+
+- Antigravity CLI（`agy`）を `~/.local/bin/agy`・`/opt/homebrew/bin/agy`・`/usr/local/bin/agy`・`PATH`・環境変数 `AGY_CLI_PATH` から探して実行します。
+- 認証管理は `agy` 自身が行うため、このアプリから OAuth トークンや Keychain を読み取ることも、手動でトークンを貼り付けることも不要です。
+- 未ログインや期限切れのときは、ターミナルで `agy` を起動してログインしてから「今すぐ更新」を押してください。
+
 ### 手動で値を貼り付けるとき
 
 - 入力欄は `SecureField` です。貼り付けた値は画面に平文で出ません。
@@ -269,7 +280,7 @@ DEVELOPMENT_TEAM=XXXXXXXXXX ./scripts/deploy-local.sh
 | メニューに「Team ID が空です」 | `Config/Team.xcconfig` が無い、または空 | `./scripts/sync-team.sh` を実行してから `xcodegen generate` → 再ビルド |
 | ウィジェットが「メニューバーアプリを起動して使用量を取得してください」 | ホストが起動していない、またはそのサービスのスナップショットがまだ無い | アプリを起動し、ウィジェットの更新ボタンを押す |
 | 「セッションを取得できません」 | 元アプリにログインしていない / 読み取りに失敗 | 元アプリにログインするか、認証欄に値を貼り付ける |
-| 「トークンが期限切れです」 | ローカルの access token の期限切れ | 元アプリ（Cursor.app / `claude` / Codex）を一度起動してから「今すぐ更新」 |
+| 「トークンが期限切れです」 | ローカルの access token の期限切れ | 元アプリ（Cursor.app / `claude` / Codex / `agy`）を一度起動してから「今すぐ更新」 |
 | Keychain のダイアログが出る / 拒否した | Claude Code の Keychain 項目を読む必要がある | ダイアログで「常に許可」を選ぶ。拒否した場合は「今すぐ更新」でもう一度出せます |
 | 「使用量 API が混雑しています」 | レート制限 | 自動更新は `Retry-After`（無ければ 10 分から倍々、最長 60 分）だけ間を空けます。急ぐときはメニューの更新ボタンで今すぐ取り直せます |
 | 値が古いまま動かない | 一時停止中、またはホストが終了している | メニューバーの表示が「停止中」なら再開する。アプリを起動する |
@@ -308,6 +319,7 @@ App Sandbox は **意図的に外しています**。サンドボックスのま
 
 - Cursor の `state.vscdb`、Claude Code の資格情報ファイル、Codex の `auth.json` を読む
 - Claude Code の Keychain 項目を `/usr/bin/security` 経由で読む（確認ダイアログが出ることがあります）
+- Gemini の使用量取得のため Antigravity CLI（`agy --print /usage --output-format json`）を起動する
 - 読んだトークンを `cursor.com` / `api.anthropic.com` / `chatgpt.com` / `api.openai.com` へ送って使用量を取得する
 
 ### ウィジェット拡張
@@ -362,6 +374,7 @@ Shared/
   CursorProvider.swift       Cursor の取得とマッピング
   ClaudeProvider.swift       Claude の取得とマッピング
   ChatGPTProvider.swift      Codex の取得とマッピング
+  GeminiProvider.swift       Gemini の取得とマッピング
   *Session.swift             各サービスの資格情報の解決（ファイル / Keychain / 環境変数）
   AppSettings.swift          App Group 経由の設定とスナップショットの読み書き
   L10n.swift                 日本語 / English の文言
@@ -399,7 +412,8 @@ UserDefaults / Keychain も触りません（Cookie の正規化と JSON マッ�
 | `CursorProviderMappingTests` | `Tests/Fixtures/` の usage-summary JSON → スナップショット |
 | `ClaudeProviderMappingTests` | OAuth usage JSON と公式 Cost API のマッピング |
 | `ChatGPTProviderMappingTests` | wham usage JSON と公式 organization costs のマッピング |
-| `CursorSessionTests` / `ClaudeSessionTests` / `ChatGPTSessionTests` | Cookie / トークンの正規化、資格情報の探索順 |
+| `GeminiProviderMappingTests` | Antigravity CLI (`agy --print /usage`) JSON のマッピング |
+| `CursorSessionTests` / `ClaudeSessionTests` / `ChatGPTSessionTests` / `AgyCLITests` | Cookie / トークンの正規化、資格情報の探索順、CLI 探索・エラー分類 |
 | `L10nTests` | 日本語 / English のキーが揃っているか、書式が壊れていないか |
 | `UsageProviderRegistryTests` | レジストリの登録内容 |
 
@@ -440,8 +454,9 @@ App Group は `$(DEVELOPMENT_TEAM).jp.shigeya.AIUsageWidget` です。
 ## 注意事項
 
 - 使用量エンドポイントは非公式で、予告なく変わる可能性があります。
+- Gemini の取得は Antigravity CLI（`agy --print /usage`）の呼び出しに依存します（トークン消費はありません）。Google Antigravity の利用規約では、第三者アプリからの連携やバックグラウンドでの定期実行が制限・検知対象となる可能性があるため、個人の私的利用の範囲で、自己責任にてご利用ください（Gemini をメニューで未選択にし、ウィジェットにも配置しなければ `agy` は実行されません）。
 - 個人の私的利用を想定しています。
-- このアプリの不具合を Cursor / Anthropic / OpenAI のサポートへ問い合わせないでください。
+- このアプリの不具合を Cursor / Anthropic / OpenAI / Google のサポートへ問い合わせないでください。
 
 ## ライセンス
 
