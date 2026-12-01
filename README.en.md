@@ -395,7 +395,7 @@ committed. Run `xcodegen generate` after cloning and after every `project.yml` c
 
 | Script | Purpose |
 | --- | --- |
-| `scripts/sync-team.sh` | Reads the Team ID from your certificate and writes `Config/Team.xcconfig` |
+| `scripts/sync-team.sh` | Writes the Team ID to `Config/Team.xcconfig` (from `DEVELOPMENT_TEAM`, then the existing value, then your certificate; with several certificates, pass `DEVELOPMENT_TEAM=` once) |
 | `scripts/test.sh` | Runs the unit tests (`-v` streams raw `xcodebuild` output) |
 | `scripts/deploy-local.sh` | Builds Release → stops running processes → installs → refreshes Launch Services → relaunches |
 | `scripts/generate-app-icon.swift` | Regenerates the app icon images |

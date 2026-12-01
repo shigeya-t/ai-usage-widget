@@ -395,7 +395,7 @@ scripts/                     sync-team / test / deploy-local / アイコン生�
 
 | スクリプト | 用途 |
 | --- | --- |
-| `scripts/sync-team.sh` | 手元の証明書から Team ID を読み、`Config/Team.xcconfig` を書く |
+| `scripts/sync-team.sh` | `Config/Team.xcconfig` に Team ID を書く（`DEVELOPMENT_TEAM` → 既存の値 → 手元の証明書の順。証明書が複数あるときは一度 `DEVELOPMENT_TEAM=` を指定） |
 | `scripts/test.sh` | 単体テストを実行（`-v` で `xcodebuild` の出力をそのまま表示） |
 | `scripts/deploy-local.sh` | Release でビルド → 実行中プロセスを停止 → 配置 → Launch Services 更新 → 起動 |
 | `scripts/generate-app-icon.swift` | アプリアイコンの画像を生成 |

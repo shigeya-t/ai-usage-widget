@@ -20,6 +20,9 @@ swift scripts/generate-app-icon.swift
 
 `xcodegen generate` の前に **必ず `Config/Team.xcconfig` を用意して `./scripts/sync-team.sh`** する。
 証明書から Team ID を書き、`DEVELOPMENT_TEAM` をビルドに乗せる。
+優先順は 環境変数 `DEVELOPMENT_TEAM` → 既存の `Config/Team.xcconfig` の値 → 証明書（1枚のときだけ）。
+証明書が複数あって決められないときはファイルに触らず失敗する（空で上書きしない）。
+`deploy-local.sh` / `test.sh` も毎回同じ処理を通る。
 これを忘れると App Group が `.jp.shigeya.AIUsageWidget` になり、App Intents の
 エラーとウィジェット設定の不具合が同時に出る。
 
