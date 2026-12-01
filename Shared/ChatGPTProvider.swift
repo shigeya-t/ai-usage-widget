@@ -156,8 +156,7 @@ struct ChatGPTProvider: UsageProvider {
         }
 
         let spend = mapCredits(usage.credits)
-        let resetAt = details?.primaryWindow?.resetAt?.date
-            ?? details?.secondaryWindow?.resetAt?.date
+        let resetAt = longestWindowResetAt([details?.primaryWindow, details?.secondaryWindow])
         let planType = usage.planType ?? fallbackPlanType
 
         return UsageSnapshot(
@@ -271,6 +270,16 @@ struct ChatGPTProvider: UsageProvider {
             fetchedAt: fetchedAt,
             errorMessage: nil
         )
+    }
+
+    /// 見出しの「リセット日・残り日数」は日単位なので、いちばん長い枠（通常は週次）のリセットを使う。
+    /// primary / secondary のどちらが週次かはプランで変わるため、limit_window_seconds で選ぶ。
+    static func longestWindowResetAt(_ windows: [ChatGPTRateLimitWindow?]) -> Date? {
+        windows
+            .compactMap { $0 }
+            .filter { $0.resetAt?.date != nil }
+            .max { ($0.limitWindowSeconds?.value ?? 0) < ($1.limitWindowSeconds?.value ?? 0) }?
+            .resetAt?.date
     }
 
     private static func windowMeter(

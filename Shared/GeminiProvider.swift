@@ -103,9 +103,10 @@ struct GeminiProvider: UsageProvider {
             ))
         }
 
-        var resetAt = fiveHour?.resetTime?.date
-            ?? weekly?.resetTime?.date
+        // 見出しの「リセット日・残り日数」は日単位なので、週次枠のリセットを優先する。
+        var resetAt = weekly?.resetTime?.date
             ?? argon?.resetTime?.date
+            ?? fiveHour?.resetTime?.date
 
         // 将来グループ名やバケット ID が変わって Gemini 枠を識別できなかった場合のフォールバック。
         if meters.isEmpty {
@@ -128,7 +129,11 @@ struct GeminiProvider: UsageProvider {
                 ))
             }
             if resetAt == nil {
-                resetAt = fallbackBuckets.compactMap { $0.resetTime?.date }.min()
+                let weeklyReset = fallbackBuckets
+                    .filter { ($0.window ?? "").lowercased() == "weekly" }
+                    .compactMap { $0.resetTime?.date }
+                    .min()
+                resetAt = weeklyReset ?? fallbackBuckets.compactMap { $0.resetTime?.date }.min()
             }
         }
 
