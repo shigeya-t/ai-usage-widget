@@ -305,7 +305,7 @@ codesign -dv ~/Applications/AI使用量.app/Contents/PlugIns/AIUsageWidgetExtens
 ### Watching what it does
 
 ```sh
-log stream --predicate 'subsystem beginswith "jp.shigeya.AIUsageWidget"' --level debug
+/usr/bin/log stream --predicate 'subsystem beginswith "jp.shigeya.AIUsageWidget"' --level debug
 ```
 
 Credentials are kept out of the log, so you only see which path was taken and whether it succeeded.

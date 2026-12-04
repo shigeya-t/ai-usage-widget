@@ -116,5 +116,18 @@ App が App Group に書いたものを読むだけ。
 ## ログ
 
 ```sh
-log stream --predicate 'subsystem beginswith "jp.shigeya.AIUsageWidget"' --level debug
+/usr/bin/log stream --predicate 'subsystem beginswith "jp.shigeya.AIUsageWidget"' --level debug
 ```
+
+zsh では `log` が組み込みコマンドなので、`/usr/bin/log` とフルパスで呼ぶ（`log stream` は
+「too many arguments」で失敗する）。
+
+アプリが取得できている（`refreshed <provider>` が出る）のにウィジェットが古いままなら、chronod 側を見る。
+
+```sh
+/usr/bin/log show --last 10m --info --predicate 'process == "chronod" AND eventMessage CONTAINS "AIUsageWidget::"'
+```
+
+`Reload state reload -> failed` が続き、拡張の側では `Request ended ... - success` になっているときは、
+拡張のプロセスが chronod と噛み合わなくなっている。`pkill -f AIUsageWidgetExtension` で直る
+（chronod が次の更新で起動し直す）。アプリ側からは検知できない。

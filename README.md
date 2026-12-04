@@ -305,7 +305,7 @@ codesign -dv ~/Applications/AI使用量.app/Contents/PlugIns/AIUsageWidgetExtens
 ### 動きを詳しく見たい
 
 ```sh
-log stream --predicate 'subsystem beginswith "jp.shigeya.AIUsageWidget"' --level debug
+/usr/bin/log stream --predicate 'subsystem beginswith "jp.shigeya.AIUsageWidget"' --level debug
 ```
 
 資格情報はログに出さないようにしているので、取得の成否や経路だけが流れます。
